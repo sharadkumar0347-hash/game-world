@@ -1,0 +1,143 @@
+
+// GAME WORLD COMPUTER AI
+let tc=Array(9).fill('');
+let turn='X',tdone=false;
+
+const lines=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+
+function winner(b){
+ for(let line of lines){
+  let [a,c,d]=line;
+  if(b[a]&&b[a]===b[c]&&b[a]===b[d])
+   return b[a];
+ }
+ return null;
+}
+
+function drawTic(){
+ let board=document.getElementById('board');
+ board.innerHTML='';
+ tc.forEach((v,i)=>{
+  let btn=document.createElement('button');
+  btn.className='cell';
+  btn.textContent=v||' ';
+  btn.disabled=!!v||turn==='O'||tdone;
+  btn.onclick=()=>moveTic(i);
+  board.appendChild(btn);
+ });
+}
+
+function finish(){
+ let w=winner(tc);
+ if(w){
+  tdone=true;
+  document.getElementById('ts').textContent=
+   w==='X'?'🎉 YOU WIN!':'🤖 COMPUTER WINS!';
+  return true;
+ }
+ if(tc.every(Boolean)){
+  tdone=true;
+  document.getElementById('ts').textContent='🤝 DRAW!';
+  return true;
+ }
+ return false;
+}
+
+function moveTic(i){
+ if(tc[i]||turn!=='X'||tdone)return;
+ tc[i]='X';
+ if(!finish()){
+  turn='O';
+  document.getElementById('ts').textContent='🤖 Computer thinking...';
+  drawTic();
+  setTimeout(computerMove,400);
+ }else drawTic();
+}
+
+function minimax(b,player,depth){
+ let w=winner(b);
+ if(w==='O')return 10-depth;
+ if(w==='X')return depth-10;
+ if(b.every(Boolean))return 0;
+
+ let best=player==='O'?-Infinity:Infinity;
+
+ for(let i=0;i<9;i++){
+  if(!b[i]){
+   b[i]=player;
+   let score=minimax(b,player==='O'?'X':'O',depth+1);
+   b[i]='';
+   best=player==='O'
+    ?Math.max(best,score)
+    :Math.min(best,score);
+  }
+ }
+ return best;
+}
+
+function bestMove(){
+ let best=-Infinity,move=-1;
+ for(let i=0;i<9;i++){
+  if(!tc[i]){
+   tc[i]='O';
+   let score=minimax(tc,'X',0);
+   tc[i]='';
+   if(score>best){best=score;move=i;}
+  }
+ }
+ return move;
+}
+
+function smartMove(){
+ for(let p of ['O','X']){
+  for(let i=0;i<9;i++){
+   if(!tc[i]){
+    tc[i]=p;
+    let won=winner(tc)===p;
+    tc[i]='';
+    if(won)return i;
+   }
+  }
+ }
+ if(!tc[4])return 4;
+ let corners=[0,2,6,8].filter(i=>!tc[i]);
+ if(corners.length)return corners[Math.floor(Math.random()*corners.length)];
+ let empty=tc.map((v,i)=>v?null:i).filter(v=>v!==null);
+ return empty[Math.floor(Math.random()*empty.length)];
+}
+
+function computerMove(){
+ if(tdone)return;
+ let level=document.getElementById('difficulty').value;
+ let move;
+ if(level==='impossible'){
+  move=bestMove();
+ }else if(level==='extreme'||level==='hard'){
+  move=smartMove();
+  if(level==='extreme'&&Math.random()<0.65)
+   move=bestMove();
+ }else{
+  let empty=tc.map((v,i)=>v?null:i).filter(v=>v!==null);
+  move=empty[Math.floor(Math.random()*empty.length)];
+ }
+ if(move<0)return;
+ tc[move]='O';
+ if(!finish()){
+  turn='X';
+  document.getElementById('ts').textContent='Your turn: X';
+ }
+ drawTic();
+}
+
+function resetTic(){
+ tc=Array(9).fill('');
+ turn='X';
+ tdone=false;
+ document.getElementById('ts').textContent='Your turn: X';
+ drawTic();
+}
+resetTic();
